@@ -1,0 +1,6 @@
+{
+  "upstream": "XneonTeam/Xneon-Launcher",
+  "baselineTag": "v1.0.6",
+  "baselineCommit": "177cb09a1fcd6279f310124bc4db5ee3329fac3e",
+  "baselineNote": "Последний известный исходный релиз; демо содержит дополнительные адаптации и не является побайтовой копией."
+}

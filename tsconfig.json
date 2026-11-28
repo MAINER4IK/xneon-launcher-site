@@ -1,0 +1,102 @@
+{
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ],
+      "@xn/*": [
+        "./src/launcher-demo/xn/*"
+      ],
+      "@xnlc/types": [
+        "./src/launcher-demo/xn/packages/xnlc-types/src/index.ts"
+      ],
+      "@xnlc/skins": [
+        "./src/launcher-demo/xn/packages/xnlc-skins/src/index.ts"
+      ],
+      "@xnlc/core/*": [
+        "./src/launcher-demo/xn/packages/xnlc-core/src/*"
+      ],
+      "@xnlc/core": [
+        "./src/launcher-demo/xn/packages/xnlc-core/src/index.ts"
+      ],
+      "@xnlc/agent/*": [
+        "./src/launcher-demo/xn/packages/xnlc-agent/src/*"
+      ],
+      "@xnlc/agent": [
+        "./src/launcher-demo/xn/packages/xnlc-agent/src/index.ts"
+      ],
+      "@xnlc/skins/*": [
+        "./src/launcher-demo/xn/packages/xnlc-skins/src/*"
+      ],
+      "@xnlc/urls": [
+        "./src/launcher-demo/xn/packages/xnlc-urls/src/index.ts"
+      ],
+      "@xnlc/urls/*": [
+        "./src/launcher-demo/xn/packages/xnlc-urls/src/*"
+      ],
+      "@xnlc/share": [
+        "./src/launcher-demo/xn/packages/xnlc-share/src/browser.ts"
+      ],
+      "@xnlc/share/*": [
+        "./src/launcher-demo/xn/packages/xnlc-share/src/*"
+      ],
+      "@xnlc/archives": [
+        "./src/launcher-demo/xn/packages/xnlc-archives/src/index.ts"
+      ],
+      "@xnlc/archives/*": [
+        "./src/launcher-demo/xn/packages/xnlc-archives/src/*"
+      ]
+    }
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts",
+    "**/*.mts",
+    ".next-theme-preview/types/**/*.ts",
+    ".next-theme-preview/dev/types/**/*.ts",
+    ".next-release106-check/types/**/*.ts",
+    ".next-release106-check/dev/types/**/*.ts",
+    ".next-final106-check/types/**/*.ts",
+    ".next-final106-check/dev/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "xn-mixed-backup",
+    "xn106-reference",
+    "src/launcher-demo/xn/packages/xnlc-core",
+    "src/launcher-demo/xn/packages/xnlc-nbt",
+    "src/launcher-demo/xn/packages/xnlc-mods",
+    "src/launcher-demo/xn/packages/xnlc-servers",
+    "src/launcher-demo/xn/packages/xnlc-archives",
+    "src/launcher-demo/xn/packages/xnlc-parser",
+    "src/launcher-demo/xn/packages/xnlc-skins",
+    "src/launcher-demo/xn/packages/xnlc-share",
+    "src/launcher-demo/xn/src/main.tsx",
+    ".launcher-sync"
+  ]
+}

@@ -1,0 +1,291 @@
+name: Update launcher demo
+
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (empty = latest published release)'
+        required: false
+        type: string
+      resume_run_id:
+        description: 'Optional run ID with unfinished launcher-update-diagnostics artifact'
+        required: false
+        type: string
+      verify_run_id:
+        description: 'Optional run ID with a proposal to verify without rerunning the agent or opening a PR'
+        required: false
+        type: string
+      resume_proposal_run_id:
+        description: 'Optional run ID with a proposal to continue improving'
+        required: false
+        type: string
+      reference_commit:
+        description: 'Optional 40-character site commit SHA for an independent exact comparison'
+        required: false
+        type: string
+
+concurrency:
+  group: launcher-demo-update
+  cancel-in-progress: false
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      update: ${{ steps.release.outputs.update }}
+      tag: ${{ steps.release.outputs.tag }}
+      commit: ${{ steps.release.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Find the release and avoid duplicating an open update
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_TAG: ${{ inputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="$REQUESTED_TAG"
+          if [ -z "$tag" ]; then tag="$(gh api repos/XneonTeam/Xneon-Launcher/releases/latest --jq '.tag_name')"; fi
+          if [[ ! "$tag" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?$ ]]; then echo 'Unsupported release tag' >&2; exit 1; fi
+          commit="$(gh api "repos/XneonTeam/Xneon-Launcher/commits/$tag" --jq '.sha')"
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          baseline="$(node -p "require('./.github/launcher-sync.json').baselineCommit")"
+          open="$(gh pr list --repo "$GITHUB_REPOSITORY" --head automation/xneon-update --state open --json number --jq 'length')"
+          update=false
+          if [ "$commit" != "$baseline" ] && [ "$open" = 0 ]; then update=true; fi
+          printf 'tag=%s\ncommit=%s\nupdate=%s\n' "$tag" "$commit" "$update" >> "$GITHUB_OUTPUT"
+          echo "Target: $tag ($commit); update required: $update; existing update PRs: $open"
+
+  generate:
+    needs: detect
+    if: needs.detect.outputs.update == 'true' && !inputs.verify_run_id
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: XneonTeam/Xneon-Launcher
+          ref: ${{ needs.detect.outputs.commit }}
+          fetch-depth: 0
+          path: .launcher-upstream
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Prepare isolated snapshot and report
+        env:
+          TARGET_TAG: ${{ needs.detect.outputs.tag }}
+        run: node scripts/prepare-launcher-update.mjs --source .launcher-upstream --target "$TARGET_TAG"
+      - name: Merge unchanged and non-conflicting launcher changes
+        if: ${{ !inputs.resume_run_id && !inputs.resume_proposal_run_id }}
+        run: node scripts/merge-launcher-update.mjs
+      - name: Validate resume run ID
+        if: ${{ inputs.resume_run_id || inputs.resume_proposal_run_id }}
+        env:
+          RESUME_RUN_ID: ${{ inputs.resume_run_id || inputs.resume_proposal_run_id }}
+          DIAGNOSTIC_RUN_ID: ${{ inputs.resume_run_id }}
+          PROPOSAL_RUN_ID: ${{ inputs.resume_proposal_run_id }}
+        run: '[[ "$RESUME_RUN_ID" =~ ^[0-9]+$ && ( -z "$DIAGNOSTIC_RUN_ID" || -z "$PROPOSAL_RUN_ID" ) ]]'
+      - name: Download unfinished update
+        if: ${{ inputs.resume_run_id || inputs.resume_proposal_run_id }}
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.resume_proposal_run_id && 'launcher-update-proposal' || 'launcher-update-diagnostics' }}
+          path: .launcher-sync/resume
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.resume_run_id || inputs.resume_proposal_run_id }}
+      - name: Verify and apply unfinished update
+        if: ${{ inputs.resume_run_id || inputs.resume_proposal_run_id }}
+        run: node scripts/apply-launcher-resume.mjs .launcher-sync/resume
+      - run: npm ci
+      - name: Collect TypeScript diagnostics for the agent
+        run: |
+          npx next typegen
+          npx tsc --noEmit --pretty false > .launcher-sync/typecheck-before.txt 2>&1 || true
+          cat .launcher-sync/typecheck-before.txt
+      - name: Collect demo portal diagnostics for the agent
+        run: |
+          node scripts/check-demo-portals.mjs > .launcher-sync/portal-before.txt 2>&1 || true
+          cat .launcher-sync/portal-before.txt
+      - name: Update using OmniRoute agent
+        env:
+          OMNIROUTE_API_KEY: ${{ secrets.OMNIROUTE_API_KEY }}
+        run: node scripts/omniroute-update-agent.mjs
+      - name: Check update before creating patch
+        run: |
+          npx tsc --noEmit --pretty false
+          node scripts/check-demo-portals.mjs
+          npm run build
+          node scripts/check-homepage-anchors.mjs
+      - name: Prepare proposal
+        run: |
+          node -e "const fs=require('fs'); const r=require('./.launcher-sync/report.json'); const p='./.github/launcher-sync.json'; const c=JSON.parse(fs.readFileSync(p)); c.baselineTag=r.targetRef; c.baselineCommit=r.targetCommit; fs.writeFileSync(p,JSON.stringify(c,null,2)+'\n')"
+          git add -N -- src public package.json package-lock.json tsconfig.json .github/launcher-sync.json
+          git diff --no-renames --binary -- src public package.json package-lock.json tsconfig.json .github/launcher-sync.json > .launcher-sync/update.patch
+      - name: Upload proposed patch and report
+        uses: actions/upload-artifact@v4
+        with:
+          name: launcher-update-proposal
+          path: |
+            .launcher-sync/update.patch
+            .launcher-sync/result.md
+            .launcher-sync/report.json
+            .launcher-sync/merge-report.json
+            .launcher-sync/typecheck-before.txt
+            .launcher-sync/portal-before.txt
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Preserve diagnostics when generation fails
+        if: failure()
+        run: |
+          mkdir -p .launcher-sync
+          git add -N -- src public package.json package-lock.json tsconfig.json .github/launcher-sync.json
+          git diff --no-renames --binary -- src public package.json package-lock.json tsconfig.json .github/launcher-sync.json > .launcher-sync/unfinished.patch
+      - name: Upload unfinished work for diagnosis
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: launcher-update-diagnostics
+          path: |
+            .launcher-sync/unfinished.patch
+            .launcher-sync/result.md
+            .launcher-sync/report.json
+            .launcher-sync/merge-report.json
+            .launcher-sync/typecheck-before.txt
+            .launcher-sync/portal-before.txt
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
+
+  verify:
+    needs: [detect, generate]
+    if: ${{ always() && needs.detect.outputs.update == 'true' && (needs.generate.result == 'success' || (needs.generate.result == 'skipped' && inputs.verify_run_id)) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate proposal run ID
+        if: ${{ inputs.verify_run_id }}
+        env:
+          VERIFY_RUN_ID: ${{ inputs.verify_run_id }}
+        run: '[[ "$VERIFY_RUN_ID" =~ ^[0-9]+$ ]]'
+      - uses: actions/download-artifact@v4
+        with:
+          name: launcher-update-proposal
+          path: .launcher-sync
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.verify_run_id || github.run_id }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Validate patch boundaries and version
+        env:
+          UPSTREAM_TAG: ${{ needs.detect.outputs.tag }}
+          UPSTREAM_COMMIT: ${{ needs.detect.outputs.commit }}
+        run: node scripts/validate-launcher-update.mjs .launcher-sync/update.patch
+      - run: npm ci
+      - name: Check hero card structure
+        run: node scripts/check-hero-cards.mjs HEAD
+      - name: Test patch validation
+        run: node --test scripts/tests/*.test.mjs
+      - run: npx next typegen
+      - run: npx tsc --noEmit --pretty false
+      - run: node scripts/check-demo-portals.mjs
+      - run: npm run build
+      - run: node scripts/check-homepage-anchors.mjs
+      - name: Install browser for demo smoke test
+        run: npx playwright install --with-deps chromium
+      - name: Smoke test desktop demo and mobile preview
+        run: |
+          npm run start -- --hostname 127.0.0.1 --port 3000 > /tmp/xneon-smoke-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..60}; do
+            if curl --silent --fail http://127.0.0.1:3000/ > /dev/null; then break; fi
+            if ! kill -0 "$server_pid" 2>/dev/null; then cat /tmp/xneon-smoke-server.log; exit 1; fi
+            sleep 1
+          done
+          node scripts/smoke-launcher-demo.mjs
+      - name: Validate reference commit
+        if: ${{ inputs.reference_commit }}
+        env:
+          REFERENCE_COMMIT: ${{ inputs.reference_commit }}
+        run: '[[ "$REFERENCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]'
+      - name: Checkout independent reference
+        if: ${{ inputs.reference_commit }}
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.reference_commit }}
+          path: .site-reference
+          persist-credentials: false
+      - name: Compare with reference site
+        if: ${{ inputs.reference_commit }}
+        run: node scripts/compare-launcher-site.mjs .site-reference . > .launcher-sync/reference-comparison.json
+      - name: Preserve reference comparison
+        if: ${{ inputs.reference_commit && (success() || failure()) }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: launcher-reference-comparison
+          path: .launcher-sync/reference-comparison.json
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
+
+  propose:
+    needs: [detect, verify]
+    if: ${{ !inputs.verify_run_id && needs.verify.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: launcher-update-proposal
+          path: .launcher-sync
+      - name: Apply checked proposal
+        env:
+          UPSTREAM_TAG: ${{ needs.detect.outputs.tag }}
+          UPSTREAM_COMMIT: ${{ needs.detect.outputs.commit }}
+        run: node scripts/validate-launcher-update.mjs .launcher-sync/update.patch
+      - name: Prepare pull request body
+        env:
+          UPSTREAM_TAG: ${{ needs.detect.outputs.tag }}
+          UPSTREAM_COMMIT: ${{ needs.detect.outputs.commit }}
+        run: |
+          printf 'Обновление демо и сайта для %s (`%s`).\n\n' "$UPSTREAM_TAG" "$UPSTREAM_COMMIT" > .launcher-sync/pr-body.md
+          cat .launcher-sync/result.md >> .launcher-sync/pr-body.md
+      - uses: peter-evans/create-pull-request@v7
+        with:
+          branch: automation/xneon-update
+          commit-message: 'Update demo for launcher release'
+          title: 'Обновить демо лаунчера'
+          body-path: .launcher-sync/pr-body.md
+          delete-branch: true

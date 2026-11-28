@@ -1,0 +1,28 @@
+# Vercel
+.vercel
+
+# Next.js
+.next
+.next-*
+out
+
+# Зависимости
+node_modules
+
+# Секреты и локальные настройки
+.env*
+!.env.example
+
+# Логи и отчёты проверок
+logs/
+*.log
+
+# Локальные копии лаунчера и staging синхронизации
+.launcher-sync
+.launcher-upstream
+
+# Служебные файлы агента
+.openchamber
+
+# TypeScript
+tsconfig.tsbuildinfo

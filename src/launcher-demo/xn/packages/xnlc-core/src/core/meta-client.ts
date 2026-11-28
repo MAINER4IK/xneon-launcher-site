@@ -1,0 +1,308 @@
+// ============================================================
+// XNLC — Meta Client
+// Fetches version data from Mojang API
+// Author: MAINER4IK
+// ============================================================
+
+import { MojangVersionManifest, MojangVersionEntry, VersionJson } from "../types/index";
+import { URLS } from "../constants/urls";
+import { rewriteMinecraftUrl } from "@xnlc/urls/minecraft";
+import type { LoaderMetaClient } from "./loader-meta-client";
+import { getLoaderMetaClient } from "./loader-meta-client-singleton";
+import { withRetry } from "../retry";
+import * as path from "path";
+import * as fs from "fs/promises";
+import { libraryNameToPath } from "../utils/index";
+import { isCombatVersion, withCombatVersions } from "./combat-versions";
+import type { LoaderMetaVersion, VersionJsonAssetIndex, VersionJsonLibrary, VersionJsonLogging, VersionJsonDownload } from "../types/index";
+
+declare const fetch: typeof globalThis.fetch;
+
+
+// Disk TTL cache for the version manifest, so the full Mojang manifest isn't
+// re-downloaded on every app start. Directory is provided by the host app via
+// the XNLC_META_CACHE_DIR env var (set by the Electron main process).
+const MANIFEST_TTL_MS = 24 * 60 * 60 * 1000;
+
+function getManifestCacheFile(): string | null {
+  const dir = process.env.XNLC_META_CACHE_DIR;
+  if (!dir) return null;
+  return path.join(dir, "version_manifest_v2.json");
+}
+
+async function persistManifest(data: MojangVersionManifest): Promise<void> {
+  const file = getManifestCacheFile();
+  if (!file) return;
+  try {
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    await fs.writeFile(file, JSON.stringify(data), "utf-8");
+  } catch {
+    // ignore cache write failures
+  }
+}
+
+interface CachedManifest {
+  data: MojangVersionManifest;
+  fresh: boolean;
+}
+
+async function loadCachedManifest(): Promise<CachedManifest | null> {
+  const file = getManifestCacheFile();
+  if (!file) return null;
+  try {
+    const stat = await fs.stat(file);
+    const data = JSON.parse(await fs.readFile(file, "utf-8")) as MojangVersionManifest;
+    return { data, fresh: Date.now() - stat.mtimeMs <= MANIFEST_TTL_MS };
+  } catch {
+    return null;
+  }
+}
+
+export class MetaClient {
+  private cache: Map<string, VersionJson> = new Map();
+  private manifestCache: MojangVersionManifest | null = null;
+  private loaderClient: LoaderMetaClient;
+
+  constructor(private resourceDir?: string) {
+    this.loaderClient = getLoaderMetaClient();
+  }
+
+  async fetchManifest(): Promise<MojangVersionManifest> {
+    if (this.manifestCache) return this.manifestCache;
+
+    const cached = await loadCachedManifest();
+    if (cached?.fresh) {
+      this.manifestCache = withCombatVersions(cached.data);
+      return this.manifestCache;
+    }
+
+    try {
+      const res = await withRetry(async () => fetch(URLS.official.mojang.versionManifestV2));
+      if (!res.ok) {
+        throw new Error(`Failed to fetch version manifest: ${res.status} ${res.statusText}`);
+      }
+
+      const data = (await res.json()) as MojangVersionManifest;
+      this.manifestCache = withCombatVersions(data);
+      await persistManifest(data);
+      return this.manifestCache;
+    } catch (err) {
+      // Network is unavailable but we have an older cached manifest — use it
+      // as a fallback so installed versions can still be shown and launched offline.
+      if (cached?.data) {
+        console.warn("[MetaClient] Network unavailable — using stale cached version manifest");
+        this.manifestCache = withCombatVersions(cached.data);
+        return this.manifestCache;
+      }
+      throw err;
+    }
+  }
+
+  async getVersionEntry(versionId: string): Promise<MojangVersionEntry | undefined> {
+    const manifest = await this.fetchManifest();
+    return manifest.versions.find((v) => v.id === versionId);
+  }
+
+  async fetchVersionJson(versionId: string): Promise<VersionJson> {
+    if (this.cache.has(versionId)) {
+      return this.cache.get(versionId)!;
+    }
+
+    const installedJson = await this.readInstalledVersionJson(versionId);
+    if (installedJson) {
+      this.normalizeLegacyVersion(installedJson, versionId);
+      this.cache.set(versionId, installedJson);
+      return installedJson;
+    }
+
+    if (isCombatVersion(versionId)) {
+      const data = await this.fetchCombatVersion(versionId);
+      this.normalizeLegacyVersion(data, versionId);
+      this.cache.set(versionId, data);
+      return data;
+    }
+
+    const entry = await this.getVersionEntry(versionId);
+    if (!entry) {
+      throw new Error(`Version "${versionId}" not found in manifest`);
+    }
+
+    let data: VersionJson;
+    try {
+      const res = await withRetry(async () => fetch(rewriteMinecraftUrl(entry.url)));
+      if (!res.ok) {
+        throw new Error(`Failed to fetch version JSON for "${versionId}": ${res.status} ${res.statusText}`);
+      }
+      data = (await res.json()) as VersionJson;
+    } catch (err) {
+      // Offline: fall back to the locally installed version JSON, if present,
+      // so already-downloaded versions can still be launched without a network.
+      const fallback = await this.readInstalledVersionJson(versionId);
+      if (fallback) {
+        this.cache.set(versionId, fallback);
+        return fallback;
+      }
+      throw err;
+    }
+
+    // Try to enrich version data with loader meta for better stability
+    try {
+      const metaVersion = await this.loaderClient.getVersion("net.minecraft", versionId);
+      if (metaVersion) {
+        console.log(`[MetaClient] Enriching Minecraft ${versionId} with loader meta for better stability`);
+
+        // DON'T replace all libraries. Loader meta net.minecraft component only contains 
+        // the main jar and some specific libraries. Mojang's JSON contains everything.
+        // We only want to update libraries that loader meta also has (to get their fixed URLs).
+        if (metaVersion.libraries && metaVersion.libraries.length > 0) {
+          const metaLibs = new Map(metaVersion.libraries.map((lib: any) => [lib.name, lib]));
+          
+          data.libraries = data.libraries.map(lib => {
+            const metaLib = metaLibs.get(lib.name);
+            if (metaLib) {
+              return {
+                ...lib,
+                downloads: metaLib.downloads || lib.downloads,
+                rules: metaLib.rules || lib.rules,
+                natives: metaLib.natives || lib.natives,
+                extract: metaLib.extract || lib.extract,
+              };
+            }
+            return lib;
+          });
+
+          // Add libraries that are in loader meta but NOT in Mojang
+          for (const [name, mLib] of metaLibs) {
+            if (!data.libraries.some(l => l.name === name)) {
+              data.libraries.push({
+                name: mLib.name,
+                downloads: mLib.downloads,
+                rules: mLib.rules,
+                natives: mLib.natives,
+                extract: mLib.extract,
+              });
+            }
+          }
+        }
+
+        // Merge arguments if present
+        if (metaVersion.arguments) {
+          data.arguments = {
+            game: [...(metaVersion.arguments.game || []), ...(data.arguments?.game || [])],
+            jvm: [...(metaVersion.arguments.jvm || []), ...(data.arguments?.jvm || [])],
+          };
+        }
+
+        // Use loader meta's mainClass if available
+        if (metaVersion.mainClass) {
+          data.mainClass = metaVersion.mainClass;
+        }
+
+        // Copy traits
+        if (metaVersion["+traits"]) {
+          (data as any).traits = Array.from(new Set([...((data as any).traits || []), ...metaVersion["+traits"]]));
+        }
+      }
+    } catch (e) {
+      console.warn(`[MetaClient] Failed to fetch loader meta for Minecraft ${versionId}; using raw Mojang data`);
+    }
+
+    this.normalizeLegacyVersion(data, versionId);
+    this.cache.set(versionId, data);
+    return data;
+  }
+
+  async getLatestRelease(): Promise<string> {
+    const manifest = await this.fetchManifest();
+    return manifest.latest.release;
+  }
+
+  private async fetchCombatVersion(versionId: string): Promise<VersionJson> {
+    const component = await this.loaderClient.getVersion("net.minecraft", versionId) as LoaderMetaVersion & {
+      mainJar?: { downloads?: { artifact?: VersionJsonDownload } };
+      assetIndex?: VersionJsonAssetIndex;
+      compatibleJavaMajors?: number[];
+      compatibleJavaName?: string;
+      logging?: NonNullable<VersionJsonLogging["client"]>;
+    };
+    const client = component.mainJar?.downloads?.artifact;
+    if (!client?.url || !component.mainClass || !component.assetIndex?.url) {
+      throw new Error(`Incomplete combat snapshot metadata: ${versionId}`);
+    }
+
+    const libraries: VersionJsonLibrary[] = [...(component.libraries ?? []), ...(component["+libraries"] ?? [])];
+    // Prism хранит LWJGL отдельным обязательным компонентом. Без него JAR
+    // скачивается, но запуск заканчивается ClassNotFoundException.
+    for (const requirement of component.requires ?? []) {
+      const requiredVersion = requirement.equals ?? (requirement as { suggests?: string }).suggests;
+      if (requirement.uid !== "org.lwjgl3" || !requiredVersion) {
+        throw new Error(`Unsupported combat snapshot dependency: ${requirement.uid}`);
+      }
+      const lwjgl = await this.loaderClient.getVersion(requirement.uid, requiredVersion);
+      libraries.push(...(lwjgl.libraries ?? []), ...(lwjgl["+libraries"] ?? []));
+    }
+
+    return {
+      id: versionId,
+      type: "snapshot",
+      releaseTime: component.releaseTime,
+      mainClass: component.mainClass,
+      minecraftArguments: component.minecraftArguments,
+      arguments: component.arguments,
+      downloads: { client },
+      assetIndex: component.assetIndex,
+      assets: component.assetIndex.id,
+      javaVersion: { component: component.compatibleJavaName ?? "jre-legacy", majorVersion: component.compatibleJavaMajors?.[0] ?? 8 },
+      logging: component.logging ? { client: component.logging } : undefined,
+      traits: component["+traits"],
+      libraries,
+    };
+  }
+
+  private normalizeLegacyVersion(data: VersionJson, versionId: string): void {
+    // Компоненты Prism допускают отсутствие path; процессоры старого Forge
+    // читают vanilla JSON напрямую и требуют явного downloads.artifact.path.
+    for (const library of data.libraries ?? []) {
+      const artifact = library.downloads?.artifact;
+      if (artifact && !artifact.path) artifact.path = libraryNameToPath(library.name);
+      for (const [classifier, entry] of Object.entries(library.downloads?.classifiers ?? {})) {
+        if (!entry.path) entry.path = libraryNameToPath(library.name).replace(/\.jar$/, `-${classifier}.jar`);
+      }
+    }
+    // Для старого Mojang JSON эти признаки нужны даже без доступа к Prism meta.
+    if (/^1\.[0-5](?:\.\d+)?$/.test(versionId) || data.type === "old_beta") {
+      data.traits = Array.from(new Set([...(data.traits ?? []), "legacyLaunch"]));
+    }
+  }
+
+  async getLatestSnapshot(): Promise<string> {
+    const manifest = await this.fetchManifest();
+    return manifest.latest.snapshot;
+  }
+
+  private async readInstalledVersionJson(versionId: string): Promise<VersionJson | null> {
+    const root = this.resourceDir ?? process.env.XNLC_GAME_DIR;
+    if (!root) return null;
+    const file = path.join(root, "versions", versionId, `${versionId}.json`);
+    try {
+      return JSON.parse(await fs.readFile(file, "utf-8")) as VersionJson;
+    } catch {
+      return null;
+    }
+  }
+
+  async getVersionsByType(type: string): Promise<MojangVersionEntry[]> {
+    const manifest = await this.fetchManifest();
+    return manifest.versions.filter((v) => v.type === type);
+  }
+
+  async getAllVersions(): Promise<MojangVersionEntry[]> {
+    const manifest = await this.fetchManifest();
+    return manifest.versions;
+  }
+
+  clearCache(): void {
+    this.cache.clear();
+    this.manifestCache = null;
+  }
+}
