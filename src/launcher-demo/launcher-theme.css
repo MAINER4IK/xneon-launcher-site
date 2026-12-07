@@ -254,6 +254,16 @@
   :where([data-xnl-theme-root]) input, :where([data-xnl-theme-root]) textarea, :where([data-xnl-theme-root]) [contenteditable], :where([data-xnl-theme-root]) code, :where([data-xnl-theme-root]) pre {
     user-select: text;
   }
+
+  /*
+    Картинки (иконки модов, скины, аватары) не должны перетаскиваться: нативный
+    drag картинки перехватывал зажатие и «утаскивал» её вместо прокрутки или
+    выделения текста рядом. Как в src/index.css лаунчера с 1.0.9.
+  */
+  :where([data-xnl-theme-root]) img {
+    -webkit-user-drag: none;
+    user-select: none;
+  }
 }
 
 /*
@@ -574,6 +584,394 @@
   color: var(--popover-foreground);
 }
 
+/* ===== Непрозрачные поверхности (1.0.7+) =====
+   Перенос src/theme-opaque-surfaces.css: полупрозрачные утилиты фона на
+   карточках, панелях и кнопках смешиваются с семантической поверхностью, а не
+   с прозрачностью. Поэтому обои темы не меняют контраст элементов интерфейса.
+   Модальные затемнения и чекбоксы остаются как есть. */
+
+:where([data-xnl-theme-root]) :where([class~="bg-accent/10"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--accent) 10%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-background/60"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--background);
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-background/65"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--background);
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-background/70"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--background);
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-background/72"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--background);
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-background/75"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--background);
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-background/78"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--background);
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-background/80"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--background);
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-background/85"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--background);
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-background/95"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--background);
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-card/40"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--card);
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-card/50"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--card);
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-card/60"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--card);
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-card/80"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--card);
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-card/85"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--card);
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-card/90"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--card);
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-card/95"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--card);
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-destructive/10"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--destructive) 10%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-destructive/12"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--destructive) 12%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-destructive/15"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--destructive) 15%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-destructive/20"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--destructive) 20%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-destructive/5"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--destructive) 5%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-destructive/80"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--destructive) 80%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-input/60"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--input);
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-muted/10"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--muted);
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-muted/15"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--muted);
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-muted/20"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--muted);
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-muted/30"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--muted);
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-muted/40"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--muted);
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-muted/5"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--muted);
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-muted/50"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--muted);
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-muted/60"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--muted);
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-muted/70"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--muted);
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-popover/95"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--popover);
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-primary/10"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--primary) 10%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-primary/12"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--primary) 12%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-primary/15"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--primary) 15%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-primary/20"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--primary) 20%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-primary/25"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--primary) 25%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-primary/45"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--primary) 45%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-primary/5"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--primary) 5%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-primary/6"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--primary) 6%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-primary/60"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--primary) 60%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-primary/80"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--primary) 80%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-primary/85"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--primary) 85%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-primary/90"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--primary) 90%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-sidebar/95"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--sidebar);
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-success/10"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--success) 10%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-success/12"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--success) 12%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-success/15"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--success) 15%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-success/20"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--success) 20%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-success/5"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--success) 5%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-warning/10"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--warning) 10%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-warning/15"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--warning) 15%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="bg-warning/5"]):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--warning) 5%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="hover:bg-accent/5"]:hover):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--accent) 5%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="hover:bg-card/85"]:hover):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--card);
+}
+
+:where([data-xnl-theme-root]) :where([class~="hover:bg-destructive/10"]:hover):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--destructive) 10%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="hover:bg-destructive/15"]:hover):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--destructive) 15%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="hover:bg-destructive/20"]:hover):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--destructive) 20%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="hover:bg-destructive/25"]:hover):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--destructive) 25%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="hover:bg-destructive/90"]:hover):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--destructive) 90%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="hover:bg-muted/20"]:hover):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--muted);
+}
+
+:where([data-xnl-theme-root]) :where([class~="hover:bg-muted/30"]:hover):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--muted);
+}
+
+:where([data-xnl-theme-root]) :where([class~="hover:bg-muted/40"]:hover):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--muted);
+}
+
+:where([data-xnl-theme-root]) :where([class~="hover:bg-muted/50"]:hover):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--muted);
+}
+
+:where([data-xnl-theme-root]) :where([class~="hover:bg-muted/60"]:hover):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--muted);
+}
+
+:where([data-xnl-theme-root]) :where([class~="hover:bg-muted/70"]:hover):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--muted);
+}
+
+:where([data-xnl-theme-root]) :where([class~="hover:bg-muted/80"]:hover):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--muted);
+}
+
+:where([data-xnl-theme-root]) :where([class~="hover:bg-muted/90"]:hover):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--muted);
+}
+
+:where([data-xnl-theme-root]) :where([class~="hover:bg-muted/95"]:hover):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--muted);
+}
+
+:where([data-xnl-theme-root]) :where([class~="hover:bg-primary/10"]:hover):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--primary) 10%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="hover:bg-primary/15"]:hover):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--primary) 15%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="hover:bg-primary/20"]:hover):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--primary) 20%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="hover:bg-primary/25"]:hover):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--primary) 25%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="hover:bg-primary/30"]:hover):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--primary) 30%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="hover:bg-primary/5"]:hover):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--primary) 5%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="hover:bg-primary/90"]:hover):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--primary) 90%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="hover:bg-success/15"]:hover):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--success) 15%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="hover:bg-warning/15"]:hover):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--warning) 15%, var(--card));
+}
+
+:where([data-xnl-theme-root]) :where([class~="hover:bg-warning/25"]:hover):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: color-mix(in srgb, var(--warning) 25%, var(--card));
+}
+
+/* ===== Нейтральные элементы управления (1.0.7+) =====
+   Перенос src/theme-surfaces.css: серая подложка кнопок и полей остаётся
+   плотной, а компактные переключатели (сборки, фильтры, режимы) получают
+   подложку карточки. */
+
+:where([data-xnl-theme-root]) :where(button, input:not([type="checkbox"]):not([type="radio"]), textarea, select):where([class~="bg-muted"], [class^="bg-muted/"], [class*=" bg-muted/"]):not([data-slot="checkbox"]):not(:hover) {
+  background-color: var(--muted);
+}
+
+:where([data-xnl-theme-root]) :where(button):where([class~="bg-muted"], [class^="bg-muted/"], [class*=" bg-muted/"]):where([class~="text-muted-foreground"]):not([data-slot="checkbox"]):not(:hover) {
+  color: var(--muted-foreground);
+}
+
+:where([data-xnl-theme-root]) :where([class~="p-1"], [class~="p-0.5"]):where([class~="bg-muted"], [class^="bg-muted/"], [class*=" bg-muted/"]):has(> button):not([data-slot="checkbox"]):not(.launcher-modal-overlay):not([data-slot="dialog-overlay"]) {
+  background-color: var(--card);
+}
+
+:where([data-xnl-theme-root]) :where([class~="p-1"], [class~="p-0.5"]):where([class~="bg-muted"], [class^="bg-muted/"], [class*=" bg-muted/"]) > button:not(.bg-primary):not(.text-primary):not(.bg-background):not(.bg-card):not([aria-checked="true"]):not([data-active="true"]):not([aria-selected="true"]):not([aria-pressed="true"]):not([data-state="active"]):not(:disabled):is(:hover, :focus-visible),
+:where([data-xnl-theme-root]) :where([class~="p-1"], [class~="p-0.5"]):where([class~="bg-muted"], [class^="bg-muted/"], [class*=" bg-muted/"]) > .relative > button:not(.bg-primary):not(.text-primary):not(.bg-background):not(.bg-card):not([aria-checked="true"]):not([data-active="true"]):not([aria-selected="true"]):not([aria-pressed="true"]):not([data-state="active"]):not(:disabled):is(:hover, :focus-visible) {
+  background-color: var(--muted);
+  color: var(--foreground);
+}
+
+:where([data-xnl-theme-root]) :where([class~="p-1"], [class~="p-0.5"]):where([class~="bg-muted"], [class^="bg-muted/"], [class*=" bg-muted/"]) > :where(button[class~="text-muted-foreground"]):not(:hover) {
+  color: var(--muted-foreground);
+}
+
+/* ===== Акцентные иконки и фокус (1.0.9) =====
+   Перенос src/index.css: нейтральные контурные иконки следуют акценту темы,
+   на залитых кнопках — контрастному цвету подписи, у действий удаления
+   сохраняется смысловой цвет. Клавиатурный фокус обводится акцентом. */
+
+:where([data-xnl-theme-root]) :is(button, a, [role="button"], [role="menuitem"]):focus-visible:not(.outline-none):not([class*="focus-visible:outline-none"]) {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+:where([data-xnl-theme-root]) :where(#launcher-content, [data-component="addon-detail-modal"], [data-slot="modal-overlay"], [data-slot="dialog-content"]) :is(svg.icon-tabler, svg.tabler-icon):not([class*="text-"]) {
+  color: var(--primary);
+}
+
+:where([data-xnl-theme-root]) :where(#launcher-content, [data-component="addon-detail-modal"], [data-slot="modal-overlay"], [data-slot="dialog-content"]) :is([class~="bg-primary"], [class~="agent-primary"], [class~="text-primary-foreground"]) :is(svg.icon-tabler, svg.tabler-icon):not([class*="text-"]) {
+  color: var(--primary-foreground);
+}
+
+:where([data-xnl-theme-root]) :where(#launcher-content, [data-component="addon-detail-modal"], [data-slot="modal-overlay"], [data-slot="dialog-content"]) :is([class~="hover:text-primary-foreground"]):hover :is(svg.icon-tabler, svg.tabler-icon):not([class*="text-"]) {
+  color: var(--primary-foreground);
+}
+
+:where([data-xnl-theme-root]) :where(#launcher-content, [data-component="addon-detail-modal"], [data-slot="modal-overlay"], [data-slot="dialog-content"]) :is([class~="hover:text-accent-foreground"]):hover :is(svg.icon-tabler, svg.tabler-icon):not([class*="text-"]) {
+  color: var(--accent-foreground);
+}
+
+:where([data-xnl-theme-root]) :where(#launcher-content, [data-component="addon-detail-modal"], [data-slot="modal-overlay"], [data-slot="dialog-content"]) :is([class~="text-destructive"], [class~="text-destructive-foreground"]) :is(svg.icon-tabler, svg.tabler-icon):not([class*="text-"]),
+:where([data-xnl-theme-root]) :where(#launcher-content, [data-component="addon-detail-modal"], [data-slot="modal-overlay"], [data-slot="dialog-content"]) [class~="hover:text-destructive"]:hover :is(svg.icon-tabler, svg.tabler-icon):not([class*="text-"]),
+:where([data-xnl-theme-root]) :where(#launcher-content, [data-component="addon-detail-modal"], [data-slot="modal-overlay"], [data-slot="dialog-content"]) [class~="focus:text-destructive"]:focus :is(svg.icon-tabler, svg.tabler-icon):not([class*="text-"]) {
+  color: inherit;
+}
 :where([data-xnl-theme-root]) :where(.rounded-full) { border-radius: var(--radius-round); }
 :where([data-xnl-theme-root]) :where(.rounded-r-full) {
   border-top-right-radius: var(--radius-round);
@@ -597,6 +995,15 @@
 /* Оформление удаления задаёт только `components/ui/delete-button.tsx`, как в
    лаунчере с 1.0.9. Глобальное правило по иконке корзины убрано: оно красило
    акцентом и меняло размеры любой кнопки с `IconTrash`. */
+
+/* Второстепенные кнопки-действия: та же тонкая рамка, что у остальных кнопок.
+   Правило берёт только кнопки с уже готовой серой подложкой, у которых рамки
+   нет вовсе, поэтому вкладки с акцентной заливкой, поля ввода, чипы и группы
+   кнопок внутри собственной рамки не затрагиваются. Значения совпадают с
+   утилитами `border border-border`. */
+:where([data-xnl-theme-root]) :is(button[class~="bg-muted"], button[class~="bg-muted/40"], button[class~="bg-muted/50"], button[class~="bg-muted/60"], button[class~="bg-muted/70"]):not([class*="border"]) {
+  border: 1px solid var(--border);
+}
 
 /* Общая подложка шапок разделов поверх фоновых изображений темы. */
 :where([data-xnl-theme-root]) .launcher-page-header {
