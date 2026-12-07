@@ -112,6 +112,32 @@ export async function GET(req: NextRequest) {
         }))
         recommended = versions[0]?.version || null
       }
+    } else if (loader === "lwjgl") {
+      // Подмена LWJGL 3: каталог компонента org.lwjgl3 и рекомендованная
+      // версия из компонента net.minecraft этой версии игры.
+      const [indexRes, gameRes] = await Promise.all([
+        fetch("https://meta.prismlauncher.org/v1/org.lwjgl3/index.json", { next: { revalidate: 600 } }),
+        fetch(`https://meta.prismlauncher.org/v1/net.minecraft/${encodeURIComponent(mcVersion)}.json`, { next: { revalidate: 600 } })
+          .catch(() => null),
+      ])
+      let suggested: string | null = null
+      if (gameRes?.ok) {
+        const game = (await gameRes.json()) as {
+          requires?: Array<{ uid?: string; suggests?: string; equals?: string }>
+        }
+        const requirement = game.requires?.find((r) => r.uid === "org.lwjgl3")
+        suggested = requirement?.suggests || requirement?.equals || null
+      }
+      if (indexRes.ok) {
+        const data = (await indexRes.json()) as {
+          versions: Array<{ version: string; type?: string }>
+        }
+        versions = (data.versions || []).map((v) => ({
+          version: v.version,
+          stable: (v.type ?? "release") === "release",
+        }))
+        recommended = suggested || versions.find((v) => !v.version.includes("-"))?.version || versions[0]?.version || null
+      }
     }
 
     const payload = { versions, recommended }

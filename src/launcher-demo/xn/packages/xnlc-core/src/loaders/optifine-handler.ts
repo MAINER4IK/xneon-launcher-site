@@ -13,13 +13,13 @@ import type {
   VersionJsonLibrary,
   InstallationPhase,
 } from "../types/index";
-import { Downloader } from "../core/downloader";
-import { MetaClient } from "../core/meta-client";
+import { Downloader } from "../install/downloader";
+import { MetaClient } from "../meta/meta-client";
 import { ensureDirSync, getLibraryDir, getVersionDir } from "../utils/index";
 import { URLS } from "../constants/urls";
 import { listArchiveEntries, readArchiveEntry, readArchiveEntryText } from "@xnlc/archives";
 import type { ILoaderHandler } from "./types";
-import { PROFILE_REVISION } from "../core/profile-builder";
+import { PROFILE_REVISION } from "../launch/profile-builder";
 
 const launchwrapperUrl = () => `${URLS.official.mojang.libraries}/net/minecraft/launchwrapper/1.12/launchwrapper-1.12.jar`;
 const LAUNCHWRAPPER_PATH = "net/minecraft/launchwrapper/1.12/launchwrapper-1.12.jar";
@@ -359,6 +359,9 @@ export class OptifineHandler implements ILoaderHandler {
       jar: id,
       xnlcJarIsOverlay: true,
       xnlcProfileRevision: PROFILE_REVISION,
+      // Профиль содержит копию библиотек базовой версии (`...vanilla`), поэтому
+      // без маркера обновление метадаты Minecraft до него не доходило бы.
+      xnlcBaseMetaSha1: vanilla.xnlcSourceSha1,
       type: "release",
       javaVersion: isLegacy
         ? { component: "jre-legacy", majorVersion: 8 }

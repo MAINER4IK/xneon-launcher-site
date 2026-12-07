@@ -5,11 +5,11 @@ import {
   DownloadProgressCallback,
   ComponentData,
 } from "../types/index";
-import { Downloader } from "../core/downloader";
-import type { LoaderMetaClient } from "../core/loader-meta-client";
-import { getLoaderMetaClient } from "../core/loader-meta-client-singleton";
-import { MetaClient } from "../core/meta-client";
-import { ProfileBuilder } from "../core/profile-builder";
+import { Downloader } from "../install/downloader";
+import type { LoaderMetaClient } from "../meta/loader-meta-client";
+import { getLoaderMetaClient } from "../meta/loader-meta-client-singleton";
+import { MetaClient } from "../meta/meta-client";
+import { ProfileBuilder } from "../launch/profile-builder";
 import { ensureDirSync, getVersionDir } from "../utils/index";
 import type { ILoaderHandler } from "./types";
 
@@ -110,20 +110,7 @@ export class NeoForgeHandler implements ILoaderHandler {
       compatibleJavaMajors: baseMcJson.javaVersion?.majorVersion ? [baseMcJson.javaVersion.majorVersion] : undefined,
     });
 
-    // 2. org.lwjgl3 component (if Minecraft 1.13+)
-    const lwjglVersion = await this.loaderMetaClient.resolveLwjgl3Version(mcVersion);
-    if (lwjglVersion) {
-      const lwjglComponent = await this.loaderMetaClient.getVersion("org.lwjgl3", lwjglVersion);
-      if (lwjglComponent) {
-        builder.applyComponent({
-          uid: "org.lwjgl3",
-          version: lwjglVersion,
-          libraries: [...(lwjglComponent.libraries || []), ...((lwjglComponent as any)["+libraries"] || [])],
-        });
-      }
-    }
-
-    // 3. NeoForge component
+    // 2. NeoForge component
     builder.applyComponent(neoforgeComponent);
 
     const resolvedJson = builder.build();

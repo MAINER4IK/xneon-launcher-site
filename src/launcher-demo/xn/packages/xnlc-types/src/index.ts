@@ -146,6 +146,7 @@ export type {
   JavaProgress,
   LaunchRequestOptions,
   ResolvedLaunchRequest,
+  LwjglVersionInfo,
 } from "./launch-types"
 
 // Worker types
@@ -172,6 +173,46 @@ export type {
 
 export type { AiProtocol, AiModelConfig, AiConfig, AiConfigStatus, AiConfigUpdate, AiModelDiscovery } from "./agent-types"
 export type { AgentHardware } from "./agent-types"
+export type {
+  SharedLaunchSettings,
+  InstanceMetadata,
+  SourceReference,
+  ContentEntry,
+  Manifest,
+  Snapshot,
+  Commit,
+  Role,
+  Branch,
+  PullRequestMerge,
+  PullRequest,
+  Repository,
+  FileInfo,
+  Hashes,
+  Worktree,
+  HashPort,
+  ResolvedFile,
+  ContentSourceAdapter,
+  SharePorts,
+  ShareTransport,
+  RepositoryCommand,
+  DiffEntry,
+  MergeConflict,
+  MergeResult,
+  ScanResult,
+  UpdatePreview,
+} from "./share-domain"
+export type {
+  ServerHistoryFile,
+  ServerHistorySnapshot,
+  ServerHistoryActor,
+  ServerHistoryCommit,
+  ServerHistoryPullRequest,
+  ServerHistoryRepository,
+  ServerHistoryChange,
+  ServerHistoryView,
+  ServerHistoryCommand,
+  ServerHistoryResponse,
+} from "./server-history-types"
 export type { ShareRequest, ShareResponse, ShareResult, ShareLink, ShareContentPresentation, ShareProgress } from "./share-types"
 export type { ServerHostSettingsCommand, ServerHostSettings, ServerPermissions, ServerPermission, RemoteServerMember, RemoteServerAccess, RemoteServerRequest, RemoteServerResponse } from "./remote-server-types"
 

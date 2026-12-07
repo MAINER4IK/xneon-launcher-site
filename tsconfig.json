@@ -35,6 +35,18 @@
       "@xnlc/skins": [
         "./src/launcher-demo/xn/packages/xnlc-skins/src/index.ts"
       ],
+      "@xnlc/core/game-features": [
+        "./src/launcher-demo/xn/packages/xnlc-core/src/launch/game-features.ts"
+      ],
+      "@xnlc/core/game-readiness": [
+        "./src/launcher-demo/xn/packages/xnlc-core/src/launch/game-readiness.ts"
+      ],
+      "@xnlc/core/microsoft": [
+        "./src/launcher-demo/xn/packages/xnlc-core/src/auth/microsoft.ts"
+      ],
+      "@xnlc/core/retry": [
+        "./src/launcher-demo/xn/packages/xnlc-core/src/net/retry.ts"
+      ],
       "@xnlc/core/*": [
         "./src/launcher-demo/xn/packages/xnlc-core/src/*"
       ],

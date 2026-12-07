@@ -18,22 +18,22 @@ import {
   LoaderInstallResult,
   MojangVersionEntry,
 } from "./types/index";
-import { MetaClient } from "./core/meta-client";
-import { VersionResolver } from "./core/version-resolver";
-import { Downloader } from "./core/downloader";
-import { LibrariesManager } from "./core/libraries-manager";
-import { AssetsManager } from "./core/assets-manager";
-import { NativesExtractor } from "./core/natives-extractor";
-import { LaunchBuilder } from "./core/launch-builder";
-import { JavaRunner } from "./core/java-runner";
-import { JavaManager } from "./core/java-manager";
+import { MetaClient } from "./meta/meta-client";
+import { VersionResolver } from "./meta/version-resolver";
+import { Downloader } from "./install/downloader";
+import { LibrariesManager } from "./install/libraries-manager";
+import { AssetsManager } from "./install/assets-manager";
+import { NativesExtractor } from "./install/natives-extractor";
+import { LaunchBuilder } from "./launch/launch-builder";
+import { JavaRunner } from "./java/java-runner";
+import { JavaManager } from "./java/java-manager";
 import { LoaderResolver } from "./loaders/loader-resolver";
 import { AuthManager } from "./auth/auth-manager";
 import type { OptifineVersion } from "./loaders/optifine-handler";
 import { getGameDirStructure, getOSInfo, getRequiredJavaVersion as resolveRequiredJavaVersion } from "./utils/index";
-import { XnlcVersionService } from "./services/version-service";
-import { XnlcLoaderService } from "./services/loader-service";
-import { XnlcLaunchPipeline } from "./services/launch-pipeline";
+import { XnlcVersionService } from "./meta/version-service";
+import { XnlcLoaderService } from "./install/loader-service";
+import { XnlcLaunchPipeline } from "./launch/launch-pipeline";
 
 export class Xnlc {
   // Core components (public for backward compat)
@@ -210,6 +210,19 @@ export class Xnlc {
     return this.loaderService.installLoader(mcVersion, loaderType, loaderVersion, onProgress);
   }
 
+  /**
+   * Подбирает совместимую версию загрузчика под версию Minecraft: сохранённая
+   * версия Forge/NeoForge/LiteLoader от прежней версии иначе ломает установку.
+   */
+  async resolveLoaderSelection(selection: VersionSelection): Promise<VersionSelection> {
+    return this.loaderService.resolveSelection(selection);
+  }
+
+  /** То же, но с отчётом о замене версии загрузчика. */
+  async resolveLoaderSelectionWithReport(selection: VersionSelection) {
+    return this.loaderService.resolveSelectionWithReport(selection);
+  }
+
   // ---------- Launch (→ LaunchPipeline) ----------
 
   async launch(
@@ -225,6 +238,10 @@ export class Xnlc {
       height?: number;
       env?: Record<string, string>;
       wrapperCommand?: string;
+      /** Свой client.jar сборки (путь относительно gameDir). */
+      customJar?: string;
+      /** Jar-моды сборки (пути относительно gameDir, в порядке применения). */
+      jarMods?: string[];
     } = {},
     onProgress?: DownloadProgressCallback,
   ): Promise<LaunchResult> {
@@ -235,6 +252,18 @@ export class Xnlc {
 
   createOfflineAuth(username: string): LaunchAuth {
     return AuthManager.createOfflineAuth(username);
+  }
+
+  // ---------- LWJGL ----------
+
+  /** Подменяет LWJGL 3 в этой сборке (null — штатная версия из метадаты). */
+  setLwjglVersionOverride(version?: string | null): void {
+    this.metaClient.setLwjglVersionOverride(version);
+  }
+
+  /** Версии компонента org.lwjgl3 для выбора; `recommended` — для этой версии MC. */
+  async getLwjgl3Versions(mcVersion?: string) {
+    return this.metaClient.getLwjgl3Versions(mcVersion);
   }
 
   // ---------- Getters ----------

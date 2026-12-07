@@ -1,5 +1,6 @@
 import type { Theme, LocalThemeFile, LocalThemeImport, LocalThemeSnapshot, LiveopsStatus, LiveopsThemeRef } from "./theme-types"
 import type { ShareProgress } from "./share-types"
+import type { ServerHistoryCommand, ServerHistoryResponse } from "./server-history-types"
 
 export interface ModdexReviews {
   status: "ok" | "not-found"
@@ -112,6 +113,7 @@ import type {
   MinecraftProgress,
   MinecraftCloseInfo,
   JavaProgress,
+  LwjglVersionInfo,
 } from "./launch-types"
 
 import type {
@@ -134,7 +136,7 @@ export interface IpcInvokeMap {
   "share:cancel-install": { args: [requestId: string]; return: boolean }
   "share:execute": { args: [request: import("./share-types.js").ShareRequest]; return: import("./share-types.js").ShareResult }
   "mc-server:remote": { args: [request: import("./remote-server-types.js").RemoteServerRequest]; return: import("./remote-server-types.js").RemoteServerResponse }
-  "mc-server:history": { args: [id: string, command: import("@xnlc/share").ServerHistoryCommand]; return: import("@xnlc/share").ServerHistoryResponse }
+  "mc-server:history": { args: [id: string, command: ServerHistoryCommand]; return: ServerHistoryResponse }
   "startup:ready": { args: []; return: string | null }
   "startup:update-ready": { args: []; return: void }
   // Синхронное чтение маленького кеша в preload, до первого кадра HTML.
@@ -142,6 +144,10 @@ export interface IpcInvokeMap {
     args: [action?: { kind: "claim" | "finish"; id: string; error?: string }]
     return: { id: string; build: string } | null
   }
+  /** Задача из Windows Jump List: «Запустить последнее». Забирается один раз. */
+  "startup:play-last": { args: []; return: boolean }
+  /** Задача из Windows Jump List: открыть раздел лаунчера. Забирается один раз. */
+  "startup:open-tab": { args: []; return: string | null }
   // ── System ──
   "system:get-total-memory": { args: []; return: number }
 
@@ -205,11 +211,15 @@ export interface IpcInvokeMap {
   "build:scan-intent-content": { args: [buildName: string]; return: BuildIntentScanResult }
   "build:sync-intent-content": { args: [buildName: string, known?: BuildContentManifest]; return: BuildContentDelta }
   "build:get-intent-path": { args: [buildId: string]; return: string }
+  /** Копирует выбранные JAR в каталог сборки: свой client.jar или jar-моды. */
+  "build:pick-jar": { args: [buildId: string, kind: "client" | "mod"]; return: { success: boolean; files?: Array<{ file: string; name: string }>; error?: string } }
+  "build:delete-jar-file": { args: [buildId: string, relativePath: string]; return: { success: boolean; error?: string } }
   "launcher:data-move-status": { args: []; return: { pendingRoot?: string; error?: string } }
   "launcher:restart-for-data-move": { args: []; return: { success: boolean; error?: string } }
   "build:get-instances-root": { args: []; return: string }
   "common:pick-folder": { args: [title?: string]; return: string | null }
   "common:pick-file": { args: [options?: { title?: string; kind?: "image" | "video" }]; return: string | null }
+  "java:pick-agent-jar": { args: []; return: string | null }
   "theme:read-media": { args: [source: string, maxBytes?: number]; return: string | null }
   "theme:pick-media": { args: [kind: "image" | "video" | "font"]; return: { source: string; name: string } | null }
   "theme:local-list": { args: []; return: LocalThemeSnapshot }
@@ -343,6 +353,8 @@ export interface IpcInvokeMap {
   "minecraft:get-forge-recommended": { args: [mcVersion: string]; return: string | null }
   "minecraft:get-forge-supported": { args: []; return: string[] }
   "minecraft:get-custom-versions": { args: []; return: string[] }
+  // Экспериментально: версии компонента org.lwjgl3 для подмены в сборке.
+  "minecraft:get-lwjgl-versions": { args: [mcVersion?: string]; return: LwjglVersionInfo[] }
   "minecraft:get-paper-versions": { args: [mcVersion: string]; return: { value: string; label: string; stable?: boolean; recommended?: boolean }[] }
   "minecraft:get-paper-supported": { args: []; return: string[] }
   "minecraft:get-purpur-versions": { args: [mcVersion: string]; return: { value: string; label: string; stable?: boolean; recommended?: boolean }[] }
@@ -590,7 +602,7 @@ export interface IpcEventMap {
 export interface ElectrobunAPIExplicit {
   shareExecute: (request: import("./share-types.js").ShareRequest) => Promise<import("./share-types.js").ShareResult>
   mcServerRemote: (request: import("./remote-server-types.js").RemoteServerRequest) => Promise<import("./remote-server-types.js").RemoteServerResponse>
-  mcServerHistory: (id: string, command: import("@xnlc/share").ServerHistoryCommand) => Promise<import("@xnlc/share").ServerHistoryResponse>
+  mcServerHistory: (id: string, command: ServerHistoryCommand) => Promise<ServerHistoryResponse>
   onMcServerRemoteSnapshot: (callback: (event: { id: string; logs: string[] }) => void) => CleanupFn
   onMcServerRemoteConnection: (callback: (event: { id: string; online: boolean; info: McServerInfo }) => void) => CleanupFn
   cancelShareInstall: (requestId: string) => Promise<boolean>
@@ -611,6 +623,8 @@ export interface ElectrobunAPIExplicit {
   startupReady: () => Promise<IpcInvokeMap["startup:ready"]["return"]>
   startupUpdateReady: () => Promise<void>
   startupLaunchBuild: (...args: IpcInvokeMap["startup:launch-build"]["args"]) => Promise<IpcInvokeMap["startup:launch-build"]["return"]>
+  startupPlayLast: () => Promise<IpcInvokeMap["startup:play-last"]["return"]>
+  startupOpenTab: () => Promise<IpcInvokeMap["startup:open-tab"]["return"]>
   onStartupLaunchPending: (callback: () => void) => () => void
   minimize: () => void
   maximize: () => void
@@ -698,6 +712,7 @@ export interface ElectrobunAPIExplicit {
   getForgeRecommended: (mcVersion: string) => Promise<string | null>
   getForgeSupported: () => Promise<string[]>
   getCustomVersions: () => Promise<string[]>
+  getLwjgl3Versions: (mcVersion?: string) => Promise<LwjglVersionInfo[]>
   setOfflineAuth: (username: string) => Promise<AuthSession | null>
   getGameDir: () => Promise<string>
   getAuth: () => Promise<AuthSession | null>
@@ -746,6 +761,11 @@ export interface ElectrobunAPIExplicit {
   openPath: (dirPath: string) => Promise<void>
   detectJavaInstallations: (force?: boolean) => Promise<JavaDetectResult[]>
   pickJavaFile: () => Promise<string | null>
+  /** JAR Java-агента для -javaagent сборки. */
+  pickAgentJar: () => Promise<string | null>
+  /** Свой client.jar или jar-моды сборки: файлы копируются в её каталог. */
+  pickBuildJar: (...args: IpcInvokeMap["build:pick-jar"]["args"]) => Promise<IpcInvokeMap["build:pick-jar"]["return"]>
+  deleteBuildJarFile: (...args: IpcInvokeMap["build:delete-jar-file"]["args"]) => Promise<IpcInvokeMap["build:delete-jar-file"]["return"]>
   listWorlds: (buildName: string) => Promise<WorldInfo[]>
   renameWorld: (buildName: string, folder: string, newName: string) => Promise<{ success: boolean; error?: string }>
   deleteWorld: (buildName: string, folder: string) => Promise<{ success: boolean; error?: string }>

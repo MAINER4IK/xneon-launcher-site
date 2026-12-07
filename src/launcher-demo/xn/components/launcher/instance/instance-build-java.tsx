@@ -7,6 +7,7 @@ import { ModalLayer } from "@xn/components/ui/modal-layer"
 import { ModalTitleIcon } from "@xn/components/ui/modal-title-icon"
 import type { JavaInstallation } from "@xn/components/launcher/settings/types"
 import type { Build } from "./types"
+import { InstanceBuildMemory } from "./instance-build-memory"
 import { useTranslation } from "react-i18next"
 
 interface InstanceBuildJavaProps {
@@ -61,7 +62,7 @@ export function InstanceBuildJava({ build, updateBuild }: InstanceBuildJavaProps
 
   return (
     <div data-ui="instance-instance-build-java-div-1" data-component="instance-build-java" className="launcher-settings-panel">
-      <div data-ui="instance-instance-build-java-div-2" className="flex items-start justify-between gap-4">
+      <div data-ui="instance-instance-build-java-div-2" className="flex items-center justify-between gap-4">
         <div data-ui="instance-instance-build-java-div-3">
           <div data-ui="instance-instance-build-java-div-4" className="launcher-settings-heading flex items-center gap-2 font-semibold text-foreground">
             <IconSettings className="h-5 w-5 text-primary" strokeWidth={1.75} />
@@ -123,6 +124,8 @@ export function InstanceBuildJava({ build, updateBuild }: InstanceBuildJavaProps
               {t("build.java.argsHint")}
             </p>
           </div>
+
+          <InstanceBuildMemory build={build} updateBuild={updateBuild} />
         </div>
       )}
 

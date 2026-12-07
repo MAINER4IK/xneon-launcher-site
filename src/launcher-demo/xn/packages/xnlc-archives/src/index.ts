@@ -32,3 +32,7 @@ export {
 } from "./pack"
 export type { ArchiveEntryInfo, ArchiveInput } from "./zip"
 export { openArchiveReader, readZipDirectory, readEntryChunks, type ArchiveReader } from "./zip"
+// Minecraft-анализ архивов живёт здесь же: единый механизм для лаунчера,
+// воркеров и серверных проверок. @xnlc/parser оставляет только совместимые
+// реэкспорты и координацию сканирования.
+export * from "./minecraft/index"

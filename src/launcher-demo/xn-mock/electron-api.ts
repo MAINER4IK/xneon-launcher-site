@@ -35,6 +35,7 @@ import {
   DEMO_JAVA_INSTALLATIONS,
   DEMO_LABY_TAGS,
   DEMO_LOADER_VERSIONS,
+  DEMO_LWJGL_VERSIONS,
   DEMO_MC_VERSIONS,
   DEMO_NEWS,
   DEMO_SCREENSHOTS,
@@ -819,6 +820,8 @@ function createApi(): Record<string, unknown> {
     getGameDir: async () => `${DEMO_FILE_PATH}/intents/Better MC [Fabric] BMC4`,
     pickFolder: async () => DEMO_FILE_PATH,
     pickJavaFile: async () => DEMO_JAVA_INSTALLATIONS[0].path,
+    // В браузере нет системного диалога выбора файла: подставляем путь демо-агента.
+    pickAgentJar: async () => `${DEMO_FILE_PATH}/javaagents/agent.jar`,
     setInstancesRoot: async () => true,
     getTotalMemory: async () => 16 * 1024 * 1024 * 1024,
     dbIsFallbackStorage: async () => false,
@@ -1015,6 +1018,14 @@ function createApi(): Record<string, unknown> {
     saveLocalModToIntent: async () => ({ success: true, path: DEMO_FILE_PATH }),
     saveLocalContentToIntent: async () => ({ success: true, path: DEMO_FILE_PATH }),
     readLocalContentMetadata: async () => null,
+    // Системный диалог выбора JAR в браузере недоступен: возвращаем демо-файл,
+    // чтобы панель «Свой client.jar и jar-моды» была видна в работе.
+    pickBuildJar: async (_buildId: string, kind: "client" | "mod") => {
+      if (kind === "client") return { success: true, files: [{ file: "client.jar", name: "client.jar" }] }
+      const name = `example-jarmod-${Date.now().toString(36)}.jar`
+      return { success: true, files: [{ file: `jarmods/${name}`, name }] }
+    },
+    deleteBuildJarFile: async () => true,
     readLocalFile: async (filePath: string) => {
       // Если файл был сохранён динамически (из Laby или локального файла)
       if (state.skinFiles.has(filePath)) {
@@ -1044,6 +1055,21 @@ function createApi(): Record<string, unknown> {
     getLatestRelease: async () => {
       const data = await getLiveVersions()
       return data?.latestRelease || DEMO_MC_VERSIONS[0]
+    },
+    // Подмена LWJGL 3: каталог компонента `org.lwjgl3` через прокси сайта.
+    getLwjgl3Versions: async (mcVersion: string) => {
+      try {
+        const res = await fetch(`/api/mc/loaders?loader=lwjgl&mcVersion=${encodeURIComponent(mcVersion)}`)
+        if (res.ok) {
+          const data = await res.json() as { versions?: Array<{ version: string; stable?: boolean }>; recommended?: string | null }
+          if (data.versions?.length) {
+            return data.versions.map(v => ({ version: v.version, type: v.stable ? "release" : "snapshot", recommended: v.version === data.recommended }))
+          }
+        }
+      } catch (e) {
+        console.warn("Failed to fetch LWJGL versions, using fallback", e)
+      }
+      return DEMO_LWJGL_VERSIONS
     },
     getFabricVersions: async (mcVersion: string) => {
       const live = await getLiveLoaders("fabric", mcVersion)
@@ -1695,7 +1721,7 @@ function createApi(): Record<string, unknown> {
     },
 
     // ── Обновления лаунчера ──
-    updateCheck: async () => ({ available: false, currentVersion: "1.0.8", latestVersion: "1.0.8" }),
+    updateCheck: async () => ({ available: false, currentVersion: "1.0.9-pre1", latestVersion: "1.0.9-pre1" }),
     updateDownload: async () => true,
     updateInstall: async () => true,
   }

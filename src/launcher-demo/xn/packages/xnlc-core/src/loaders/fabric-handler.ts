@@ -11,12 +11,12 @@ import {
   DownloadProgressCallback, 
   VersionJson 
 } from "../types/index";
-import { Downloader } from "../core/downloader";
-import type { LoaderMetaClient } from "../core/loader-meta-client";
-import { getLoaderMetaClient } from "../core/loader-meta-client-singleton";
-import { MetaClient } from "../core/meta-client";
+import { Downloader } from "../install/downloader";
+import type { LoaderMetaClient } from "../meta/loader-meta-client";
+import { getLoaderMetaClient } from "../meta/loader-meta-client-singleton";
+import { MetaClient } from "../meta/meta-client";
 import type { ILoaderHandler } from "./types";
-import { PROFILE_REVISION } from "../core/profile-builder";
+import { PROFILE_REVISION } from "../launch/profile-builder";
 import { ensureDirSync } from "../utils/sync";
 
 export class FabricHandler implements ILoaderHandler {

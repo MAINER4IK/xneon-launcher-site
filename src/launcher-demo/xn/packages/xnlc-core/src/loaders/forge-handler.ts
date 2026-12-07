@@ -5,10 +5,10 @@ import {
   DownloadProgressCallback,
   ComponentData,
 } from "../types/index";
-import { Downloader } from "../core/downloader";
-import { MetaClient } from "../core/meta-client";
-import { LoaderMetaClient } from "../core/loader-meta-client";
-import { ProfileBuilder } from "../core/profile-builder";
+import { Downloader } from "../install/downloader";
+import { MetaClient } from "../meta/meta-client";
+import { LoaderMetaClient } from "../meta/loader-meta-client";
+import { ProfileBuilder } from "../launch/profile-builder";
 import { ensureDirSync, getVersionDir } from "../utils/index";
 import type { ILoaderHandler } from "./types";
 import { legacyForgeJarMods, legacyForgeMods } from "./legacy-forge-dependencies";
@@ -104,20 +104,7 @@ export class ForgeHandler implements ILoaderHandler {
       compatibleJavaMajors: baseMcJson.javaVersion?.majorVersion ? [baseMcJson.javaVersion.majorVersion] : undefined,
     });
 
-    // 2. org.lwjgl3 component (if Minecraft 1.13+)
-    const lwjglVersion = await this.loaderMetaClient.resolveLwjgl3Version(mcVersion);
-    if (lwjglVersion) {
-      const lwjglComponent = await this.loaderMetaClient.getVersion("org.lwjgl3", lwjglVersion);
-      if (lwjglComponent) {
-        builder.applyComponent({
-          uid: "org.lwjgl3",
-          version: lwjglVersion,
-          libraries: [...(lwjglComponent.libraries || []), ...((lwjglComponent as any)["+libraries"] || [])],
-        });
-      }
-    }
-
-    // 3. Forge component
+    // 2. Forge component
     builder.applyComponent(forgeComponent);
 
     const resolvedJson = builder.build();

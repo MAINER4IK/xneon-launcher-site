@@ -283,6 +283,17 @@ export const DEMO_LOADER_VERSIONS: Record<string, string[]> = {
   instance: [],
 }
 
+/** Каталог компонента `org.lwjgl3` (реальные версии) — запасной список, когда каталог недоступен. */
+export const DEMO_LWJGL_VERSIONS = [
+  { version: "3.4.3-mojang", type: "release", recommended: false },
+  { version: "3.4.3", type: "release", recommended: false },
+  { version: "3.4.2", type: "release", recommended: false },
+  { version: "3.3.6", type: "release", recommended: false },
+  { version: "3.3.3", type: "release", recommended: true },
+  { version: "3.3.2", type: "release", recommended: false },
+  { version: "3.3.1", type: "release", recommended: false },
+]
+
 export const DEMO_NEWS: MinecraftNewsEntry[] = [
   {
     id: "news-1", title: "Minecraft 1.21.4 — обновление «Garden Awakens»", tag: "Обновление",

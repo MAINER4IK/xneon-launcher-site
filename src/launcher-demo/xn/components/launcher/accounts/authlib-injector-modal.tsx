@@ -19,6 +19,7 @@ import {
 } from "@tabler/icons-react"
 import { ModalLayer } from "@xn/components/ui/modal-layer"
 import { ModalTitleIcon } from "@xn/components/ui/modal-title-icon"
+import { DeleteButton } from "@xn/components/ui/delete-button"
 import { ActionConfirmDialog } from "@xn/components/launcher/instance/action-confirm-dialog"
 import type { Account } from "@xn/src/AccountsContext"
 import type {
@@ -673,13 +674,11 @@ export function AuthlibInjectorModal({ onClose, onAccountAdded }: AuthlibInjecto
                           {s.id === selectedServerId && <IconCheck className="w-4 h-4 text-primary" />}
                           {/* Удалять можно и последний сервер: иначе сломанный
                               единственный сервер нельзя убрать из UI. */}
-                          <button data-ui="accounts-authlib-injector-modal-button-10"
+                          <DeleteButton data-ui="accounts-authlib-injector-modal-button-10"
+                            size="xs"
                             onClick={(e) => handleRemoveServer(s.id, e)}
                             title={t("accounts.removeServer", "Удалить сервер")}
-                            className="p-1 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
-                          >
-                            <IconTrash className="w-3.5 h-3.5" />
-                          </button>
+                          />
                         </div>
                       ))}
                     </div>

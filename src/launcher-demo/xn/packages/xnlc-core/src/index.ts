@@ -46,15 +46,15 @@ export type {
 } from "./types/index";
 
 // Core
-export { MetaClient } from "./core/meta-client";
-export { VersionResolver } from "./core/version-resolver";
-export { Downloader } from "./core/downloader";
-export { LibrariesManager } from "./core/libraries-manager";
-export { AssetsManager } from "./core/assets-manager";
-export { NativesExtractor } from "./core/natives-extractor";
-export { LaunchBuilder } from "./core/launch-builder";
-export { JavaRunner } from "./core/java-runner";
-export { JavaManager } from "./core/java-manager";
+export { MetaClient } from "./meta/meta-client";
+export { VersionResolver } from "./meta/version-resolver";
+export { Downloader } from "./install/downloader";
+export { LibrariesManager } from "./install/libraries-manager";
+export { AssetsManager } from "./install/assets-manager";
+export { NativesExtractor } from "./install/natives-extractor";
+export { LaunchBuilder } from "./launch/launch-builder";
+export { JavaRunner } from "./java/java-runner";
+export { JavaManager } from "./java/java-manager";
 
 // Loaders
 export { ForgeHandler } from "./loaders/forge-handler";
@@ -70,13 +70,13 @@ export { LoaderResolver } from "./loaders/loader-resolver";
 export type { ILoaderHandler } from "./loaders/types";
 
 // Services
-export { XnlcVersionService } from "./services/version-service";
-export { XnlcLoaderService } from "./services/loader-service";
-export { XnlcLaunchPipeline } from "./services/launch-pipeline";
+export { XnlcVersionService } from "./meta/version-service";
+export { XnlcLoaderService } from "./install/loader-service";
+export { XnlcLaunchPipeline } from "./launch/launch-pipeline";
 
 // Core - Singleton
-export { getLoaderMetaClient } from "./core/loader-meta-client-singleton";
-export { LoaderMetaClient } from "./core/loader-meta-client";
+export { getLoaderMetaClient } from "./meta/loader-meta-client-singleton";
+export { LoaderMetaClient } from "./meta/loader-meta-client";
 
 // Auth
 export { AuthManager } from "./auth/auth-manager";
@@ -88,7 +88,7 @@ export {
   getDefaultMinecraftRoot,
   getDefaultMinecraftRootFromEnv,
   resolveLaunchRequest,
-} from "./launch-utils";
+} from "./launch/launch-utils";
 export type {
   AuthorizationAccount,
   LaunchRequestOptions,
@@ -96,7 +96,7 @@ export type {
   MinecraftRootEnvOptions,
   ResolvedLaunchRequest,
   XnlcHandlerLike,
-} from "./launch-utils";
+} from "./launch/launch-utils";
 
 // Utils
 export {
@@ -138,8 +138,8 @@ export {
 } from "./utils/index";
 
 // Handler - Simple API
-export { XnlcHandler, createDefaultHandler } from "./handler";
-export type { DefaultHandlerOptions, HandlerOptions, LaunchOptions, VersionInfo, ModLoaderInfo } from "./handler";
+export { XnlcHandler, createDefaultHandler } from "./cli/handler";
+export type { DefaultHandlerOptions, HandlerOptions, LaunchOptions, VersionInfo, ModLoaderInfo } from "./cli/handler";
 
 // Utils - Version JSON
 export { getRequiredJavaVersion } from "./utils/version-json";
@@ -155,5 +155,5 @@ export { applyBmclapiEnv } from "./config";
 export { LaunchError } from "./errors/launch-error";
 
 // Retry / Backoff
-export { withRetry, fetchWithRetry, isRetryableError } from "./retry";
-export type { RetryOptions } from "./retry";
+export { withRetry, fetchWithRetry, isRetryableError } from "./net/retry";
+export type { RetryOptions } from "./net/retry";

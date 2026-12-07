@@ -1,11 +1,9 @@
-import type { Manifest, InstanceMetadata, ContentEntry, SharePorts, Repository, RepositoryCommand, SourceReference, Hashes, FileInfo, Commit, ResolvedFile } from "./types"
+import type { Manifest, InstanceMetadata, ContentEntry, SharePorts, Repository, RepositoryCommand, SourceReference, Hashes, FileInfo, Commit, ResolvedFile, ScanResult, UpdatePreview } from "./types"
 import { fail, excluded, validateManifest, validateExternal, manifestHash, stable, MAX_FILE_BYTES } from "./manifest"
 import { createCommit, diff, merge, mergeBase, isAncestor, branchHistory } from "./versioning"
 import { ShareError } from "./types"
 import { resolvePullRequestMerge } from "./pull-request-history"
 
-export interface ScanResult { manifest: Manifest; localOnly: string[]; blocked?: string[]; blockedDetails?: { path: string; size: number; reason: "size" | "format" }[]; statistics: { totalBytes: number; managedBytes: number; externalBytes: number }; root: string; changes?: ReturnType<typeof diff> }
-export interface UpdatePreview { head: string; manifest: Manifest; diff: ReturnType<typeof diff>; conflicts: ReturnType<typeof merge>["conflicts"]; downloads: Record<string, number>; localBytes: number; expected: Record<string, string | null> }
 export class ShareSystem {
   private cache = new Map<string, { fingerprint: string; hashes: Hashes }>()
   private externalValidationCache = new Map<string, { fingerprint: string; sha256: string }>()
