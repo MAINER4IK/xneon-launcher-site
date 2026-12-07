@@ -72,9 +72,9 @@ function platformOf(name: string): string | null {
 
 const META_RE = /latest.*\.yml|builder-debug|\.blockmap/i
 
-// Electrobun publishes `-setup.zip` next to the NSIS installer: it is an
-// internal update payload, not a separate download for users.
-const SETUP_ARCHIVE_RE = /-setup\.zip$/i
+// Electrobun publishes `-setup.zip` (Windows) и `-setup.tar.gz` (Linux) рядом с
+// обычными файлами: это служебные SDK/update-архивы, а не загрузки для пользователей.
+const SETUP_ARCHIVE_RE = /-setup\.(?:zip|tar\.gz)$/i
 
 function isInstaller(name: string): boolean {
   if (SETUP_ARCHIVE_RE.test(name)) return false
